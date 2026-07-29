@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block title %}Add Transaction · Expense Tracker{% endblock %}
+
+{% block content %}
+<section class="form-card">
+    <h1>Add Transaction</h1>
+
+    <form method="POST" id="transactionForm">
+        <div class="form-row">
+            <div class="form-group">
+                <label for="type">Type *</label>
+                <select name="type" id="type" required>
+                    <option value="">Select type</option>
+                    <option value="income" {% if form_data.get('type') == 'income' %}selected{% endif %}>Income</option>
+                    <option value="expense" {% if form_data.get('type') == 'expense' %}selected{% endif %}>Expense</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="amount">Amount *</label>
+                <input type="number" name="amount" id="amount" step="0.01" min="0.01"
+                       placeholder="0.00" required
+                       value="{{ form_data.get('amount', '') }}">
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="category">Category *</label>
+                <select name="category" id="category" required>
+                    <option value="">Select category</option>
+                    <optgroup label="Income" id="income-opts">
+                        {% for cat in income_categories %}
+                            <option value="{{ cat }}"
+                                {% if form_data.get('category') == cat %}selected{% endif %}>
+                                {{ cat }}
+                            </option>
+                        {% endfor %}
+                    </optgroup>
+                    <optgroup label="Expense" id="expense-opts">
+                        {% for cat in expense_categories %}
+                            <option value="{{ cat }}"
+                                {% if form_data.get('category') == cat %}selected{% endif %}>
+                                {{ cat }}
+                            </option>
+                        {% endfor %}
+                    </optgroup>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="date">Date *</label>
+                <input type="date" name="date" id="date" required
+                       value="{{ form_data.get('date', today) }}">
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="description">Description</label>
+            <input type="text" name="description" id="description"
+                   placeholder="Optional note..."
+                   value="{{ form_data.get('description', '') }}">
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Save Transaction</button>
+            <a href="{{ url_for('index') }}" class="btn btn-outline">Cancel</a>
+        </div>
+    </form>
+</section>
+
+<script>
+    // Show only relevant categories based on selected type
+    const typeSelect = document.getElementById('type');
+    const categorySelect = document.getElementById('category');
+    const incomeOpts = document.getElementById('income-opts');
+    const expenseOpts = document.getElementById('expense-opts');
+
+    function updateCategories() {
+        const type = typeSelect.value;
+        if (type === 'income') {
+            incomeOpts.disabled = false;
+            expenseOpts.disabled = true;
+            // Reset category if it belongs to the other group
+            if (categorySelect.selectedOptions[0]?.parentElement === expenseOpts) {
+                categorySelect.value = '';
+            }
+        } else if (type === 'expense') {
+            incomeOpts.disabled = true;
+            expenseOpts.disabled = false;
+            if (categorySelect.selectedOptions[0]?.parentElement === incomeOpts) {
+                categorySelect.value = '';
+            }
+        } else {
+            incomeOpts.disabled = false;
+            expenseOpts.disabled = false;
+        }
+    }
+
+    typeSelect.addEventListener('change', updateCategories);
+    updateCategories(); // run on page load
+</script>
+{% endblock %}

@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard · Expense Tracker{% endblock %}
+
+{% block content %}
+<section class="summary-cards">
+    <div class="card card-balance">
+        <span class="card-label">Balance</span>
+        <span class="card-value {% if balance >= 0 %}positive{% else %}negative{% endif %}">
+            ${{ "%.2f"|format(balance) }}
+        </span>
+    </div>
+    <div class="card card-income">
+        <span class="card-label">Total Income</span>
+        <span class="card-value positive">+${{ "%.2f"|format(total_income) }}</span>
+    </div>
+    <div class="card card-expense">
+        <span class="card-label">Total Expenses</span>
+        <span class="card-value negative">-${{ "%.2f"|format(total_expense) }}</span>
+    </div>
+</section>
+
+<section class="filters">
+    <form method="GET" action="{{ url_for('index') }}" class="filter-form">
+        <div class="filter-group">
+            <label for="type">Type</label>
+            <select name="type" id="type">
+                <option value="">All</option>
+                <option value="income" {% if type_filter == 'income' %}selected{% endif %}>Income</option>
+                <option value="expense" {% if type_filter == 'expense' %}selected{% endif %}>Expense</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <label for="category">Category</label>
+            <select name="category" id="category">
+                <option value="">All Categories</option>
+                {% for cat in all_categories %}
+                    <option value="{{ cat }}" {% if category_filter == cat %}selected{% endif %}>{{ cat }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <button type="submit" class="btn">Filter</button>
+        {% if type_filter or category_filter %}
+            <a href="{{ url_for('index') }}" class="btn btn-outline">Clear</a>
+        {% endif %}
+    </form>
+</section>
+
+<section class="transactions">
+    <h2>Transactions</h2>
+
+    {% if transactions %}
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Type</th>
+                        <th>Category</th>
+                        <th>Description</th>
+                        <th class="text-right">Amount</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for t in transactions %}
+                    <tr>
+                        <td data-label="Date">{{ t.date }}</td>
+                        <td data-label="Type">
+                            <span class="badge badge-{{ t.type }}">{{ t.type }}</span>
+                        </td>
+                        <td data-label="Category">{{ t.category }}</td>
+                        <td data-label="Description">{{ t.description or "—" }}</td>
+                        <td data-label="Amount" class="text-right amount-{{ t.type }}">
+                            {% if t.type == 'income' %}+{% else %}-{% endif %}${{ "%.2f"|format(t.amount) }}
+                        </td>
+                        <td data-label="">
+                            <form method="POST" action="{{ url_for('delete_transaction', transaction_id=t.id) }}"
+                                  onsubmit="return confirm('Delete this transaction?');">
+                                <button type="submit" class="btn-delete" title="Delete">✕</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <p>No transactions yet.</p>
+            <a href="{{ url_for('add_transaction') }}" class="btn btn-primary">Add your first transaction</a>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}
